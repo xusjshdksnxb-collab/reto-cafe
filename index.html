@@ -451,16 +451,20 @@ function tab(n){
 function rAll(){
   const t=today();
   if(s.lastDate!==t){
-    if(s.todayCount > 0 && !s.history[s.lastDate]){
-      const oldLim = effectiveLimit(s.lastDate, !!s.todayPhoto);
-      s.history[s.lastDate] = {
+    const prevDate = s.lastDate;
+    if(!s.history[prevDate]){
+      const oldLim = effectiveLimit(prevDate, !!s.todayPhoto);
+      const oldSlMins = calcSleepMinutes(s.todaySleepStart, s.todaySleepEnd);
+      const coffeeOk = s.todayCount <= oldLim;
+      const sleepOk = (oldSlMins === null) ? true : (oldSlMins >= MIN_SLEEP_MINS);
+      s.history[prevDate] = {
         count: s.todayCount,
         limit: oldLim,
-        ok: s.todayCount <= oldLim,
+        ok: coffeeOk && sleepOk,
         photo: s.todayPhoto || null,
         sleepStart: s.todaySleepStart || '',
         sleepEnd: s.todaySleepEnd || '',
-        sleepMins: calcSleepMinutes(s.todaySleepStart, s.todaySleepEnd)
+        sleepMins: oldSlMins
       };
     }
     s.lastDate=t;
@@ -474,6 +478,7 @@ function rAll(){
       s.todaySleepStart = h?(h.sleepStart||''):'';
       s.todaySleepEnd = h?(h.sleepEnd||''):'';
     }
+    syncStampsFromHistory();
     sv();
   }
   syncStampsFromHistory();
