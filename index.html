@@ -383,10 +383,18 @@ let isSaving=false, lastLocalEdit=0;
 const $=id=>document.getElementById(id);
 const om=id=>$(id).classList.add('open'),cm=id=>$(id).classList.remove('open');
 
+function getCycleEntries(){
+  const sorted = Object.entries(s.history || {}).sort((a,b)=>a[0].localeCompare(b[0]));
+  const total = sorted.length;
+  if(total === 0) return [];
+  const rem = total % 7;
+  // Si el total es múltiplo de 7 (ej. 7, 14) y ya pasó al día siguiente, se reinicia a 0 (ciclo nuevo vacío)
+  return rem === 0 ? [] : sorted.slice(-rem);
+}
+
 function syncStampsFromHistory(){
-  const entries = Object.values(s.history || {});
-  const okCount = entries.filter(v => v && v.ok).length;
-  s.stamps = Math.min(7, okCount);
+  const cycle = getCycleEntries();
+  s.stamps = cycle.filter(([,v]) => v && v.ok).length;
 }
 
 function dbEndpoint(){
@@ -456,7 +464,7 @@ function rAll(){
       const oldLim = effectiveLimit(prevDate, !!s.todayPhoto);
       const oldSlMins = calcSleepMinutes(s.todaySleepStart, s.todaySleepEnd);
       const coffeeOk = s.todayCount <= oldLim;
-      const sleepOk = (oldSlMins === null) ? true : (oldSlMins >= MIN_SLEEP_MINS);
+      const sleepOk = (oldSlMins !== null && oldSlMins >= MIN_SLEEP_MINS);
       s.history[prevDate] = {
         count: s.todayCount,
         limit: oldLim,
@@ -568,32 +576,38 @@ function rAll(){
   $('mMeta').textContent=tl[s.partnerMsg.tone]||'💚 Mensaje';
   $('mText').textContent=s.partnerMsg.text||'';
 
-  $('stLbl').textContent=`${s.stamps} / 7`;$('rewL').textContent=s.reward;
+  const cycleEntries = getCycleEntries();
+  $('stLbl').textContent=`${cycleEntries.filter(([,v])=>v&&v.ok).length} / 7`;
+  $('rewL').textContent=s.reward;
   $('stGrid').innerHTML='';
-  const todayHist = s.history[t];
   const failNow = (s.todayCount>lim || sleepBad);
-  for(let i=1;i<=7;i++){
+  const hasTodayInCycle = cycleEntries.some(([date]) => date === t);
+  const slotsData = cycleEntries.map(([date, v]) => ({
+    ok: (date === t && failNow) ? false : !!(v && v.ok)
+  }));
+  if(!hasTodayInCycle && failNow && slotsData.length < 7){
+    slotsData.push({ ok: false });
+  }
+  for(let i=0;i<7;i++){
     const d=document.createElement('div');
-    if(i<=s.stamps){
-      if(i===s.stamps && todayHist && todayHist.ok && failNow){
-        d.className='slot lost';
-        d.textContent='✖';
-      }else{
+    if(i < slotsData.length){
+      if(slotsData[i].ok){
         d.className='slot on';
         d.textContent='🐺❤️🐺';
+      }else{
+        d.className='slot lost';
+        d.textContent='✖';
       }
-    }else if(i===s.stamps+1 && ((todayHist && !todayHist.ok) || failNow)){
-      d.className='slot lost';
-      d.textContent='✖';
     }else{
       d.className='slot';
-      d.textContent=i;
+      d.textContent=i+1;
     }
     $('stGrid').appendChild(d);
   }
 
-  $('rewI').textContent=s.stamps>=7?'🔓':'🔒';
-  $('bClaim').style.display=s.stamps>=7?'block':'none';
+  const wonCycle = (Object.keys(s.history||{}).length > 0 && Object.keys(s.history).length % 7 === 0 && Object.entries(s.history).sort((a,b)=>a[0].localeCompare(b[0])).slice(-7).every(([,v])=>v&&v.ok));
+  $('rewI').textContent=wonCycle?'🔓':'🔒';
+  $('bClaim').style.display=wonCycle?'block':'none';
   $('bRole').textContent=adm?'👑 Admin':'👤 Él';$('bRole').classList.toggle('adm',adm);
   $('factTxt').textContent=FACTS[fi];
   $('motTxt').textContent=MOTS[mi];
@@ -751,7 +765,7 @@ $('bConfC').onclick=()=>{
   sv();cm('mClose');rAll();
 };
 $('bCancC').onclick=()=>cm('mClose');
-$('bClaim').onclick=()=>{if(!adm){alert('Pídele a tu pareja (Admin) que canjee el premio.');return}s.rewardsClaimed++;s.history={};s.stamps=0;conf();sv();rAll()};
+$('bClaim').onclick=()=>{if(!adm){alert('Pídele a tu pareja (Admin) que canjee el premio.');return}s.rewardsClaimed++;conf();sv();rAll()};
 $('bNextFact').onclick=()=>{fi=(fi+1)%FACTS.length;$('factTxt').textContent=FACTS[fi]};
 $('bNextMot').onclick=()=>{mi=(mi+1)%MOTS.length;$('motTxt').textContent=MOTS[mi]};
 $('bPM').onclick=()=>{cDate.setMonth(cDate.getMonth()-1);rCal()};$('bNM').onclick=()=>{cDate.setMonth(cDate.getMonth()+1);rCal()};
