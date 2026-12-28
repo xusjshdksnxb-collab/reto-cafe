@@ -71,7 +71,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .sl-none{background:#ECE8F5;color:#6E5B9A}
 .sl-ok{background:var(--sage-l);color:var(--sage)}
 .sl-bad{background:var(--danger-l);color:var(--danger)}
-.sl-adm-row{margin-top:8px;text-align:right}
+.sl-adm-row{margin-top:8px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 
 .stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
 .slot{aspect-ratio:1;border-radius:50%;border:2px dashed var(--latte);display:flex;align-items:center;justify-content:center;font-size:.95rem;background:#FAF6F0;color:var(--muted);font-weight:700;line-height:1;text-align:center}
@@ -201,7 +201,8 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
         </div>
         <div id="sleepStatus" class="sleep-status sl-none">Toca el botón al irte a dormir y al despertar.</div>
         <div class="sl-adm-row" id="slAdmRow" style="display:none">
-          <button type="button" class="btn-o" id="bResetSleep" style="font-size:.72rem;padding:4px 8px">↺ Resetear horas (Admin)</button>
+          <button type="button" class="btn-o" id="bEditSleep" style="font-size:.72rem;padding:4px 8px">✏️ Editar horas (Admin)</button>
+          <button type="button" class="btn-o" id="bResetSleep" style="font-size:.72rem;padding:4px 8px">↺ Resetear horas</button>
         </div>
       </div>
 
@@ -298,16 +299,45 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 
 <div class="mod" id="mPin"><div class="mod-b"><h3 style="margin:0 0 8px;color:var(--coffee)">🔐 Modo Admin</h3><p style="font-size:.86rem;color:var(--muted);margin:0 0 14px">Ingresa la clave para continuar</p><input type="password" id="pIn" class="fc" style="text-align:center;font-size:1.3rem;letter-spacing:4px" placeholder="••••"/><button type="button" class="btn" id="bVerP" style="margin-top:12px">Entrar</button><button type="button" class="btn-o" id="bCanP" style="width:100%;margin-top:8px">Cancelar</button></div></div>
 
+<div class="mod" id="mEditSleep">
+  <div class="mod-b" style="text-align:left">
+    <h3 style="margin:0 0 8px;color:var(--coffee);text-align:center">✏️ Editar sueño de hoy</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin:0 0 12px;text-align:center">Solo Admin: ajusta las horas si se le olvidó marcar.</p>
+    <div class="fg">
+      <label>🌙 Hora de dormir</label>
+      <input type="time" id="esStart" class="fc"/>
+    </div>
+    <div class="fg">
+      <label>☀️ Hora de despertar</label>
+      <input type="time" id="esEnd" class="fc"/>
+    </div>
+    <button type="button" class="btn" id="bSavEditSleep">Guardar horas</button>
+    <button type="button" class="btn-o" id="bCanEditSleep" style="width:100%;margin-top:8px">Cancelar</button>
+  </div>
+</div>
+
 <div class="mod" id="mDet">
   <div class="mod-b">
     <h3 id="dtTi" style="margin:0 0 8px;color:var(--coffee)"></h3>
     <p id="dtDe" style="font-size:.92rem;color:var(--muted);margin:0 0 10px;line-height:1.45"></p>
     <img id="dtImg" class="proof-img" style="display:none;margin:0 auto 12px" alt="Foto prueba"/>
     <div id="dtEd" style="display:none;text-align:left;margin-bottom:12px">
-      <label style="font-size:.8rem;font-weight:700">Editar cafés (Solo Admin):</label>
-      <input type="number" id="dtCnt" min="0" max="20" class="fc" style="margin-top:4px"/>
-      <button type="button" class="btn" id="bSavD" style="margin-top:8px">Guardar</button>
-      <button type="button" class="btn btn-d" id="bDelD" style="margin-top:6px">Borrar</button>
+      <div class="fg">
+        <label>Editar cafés (Solo Admin):</label>
+        <input type="number" id="dtCnt" min="0" max="20" class="fc"/>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <label style="font-size:.78rem;font-weight:700;color:var(--coffee);display:block;margin-bottom:4px">🌙 Se durmió</label>
+          <input type="time" id="dtSlStart" class="fc"/>
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:700;color:var(--coffee);display:block;margin-bottom:4px">☀️ Despertó</label>
+          <input type="time" id="dtSlEnd" class="fc"/>
+        </div>
+      </div>
+      <button type="button" class="btn" id="bSavD" style="margin-top:6px">Guardar cambios</button>
+      <button type="button" class="btn btn-d" id="bDelD" style="margin-top:6px">Borrar día</button>
     </div>
     <button type="button" class="btn-o" id="bCloD" style="width:100%">Cerrar</button>
   </div>
@@ -388,7 +418,6 @@ function getCycleEntries(){
   const total = sorted.length;
   if(total === 0) return [];
   const rem = total % 7;
-  // Si el total es múltiplo de 7 (ej. 7, 14) y ya pasó al día siguiente, se reinicia a 0 (ciclo nuevo vacío)
   return rem === 0 ? [] : sorted.slice(-rem);
 }
 
@@ -522,7 +551,7 @@ function rAll(){
   $('lblSleepEnd').textContent = hasEnd ? `🔒 ${s.todaySleepEnd}` : '— : —';
   $('bSleepNow').disabled = !!s.pendingSleepStart;
   $('bWakeNow').disabled = !hasStart || hasEnd;
-  $('slAdmRow').style.display = adm ? 'block' : 'none';
+  $('slAdmRow').style.display = adm ? 'flex' : 'none';
 
   const slMins = calcSleepMinutes(s.todaySleepStart || s.pendingSleepStart, s.todaySleepEnd);
   const sleepBad = (slMins !== null && slMins < MIN_SLEEP_MINS);
@@ -650,6 +679,35 @@ $('bWakeNow').onclick=()=>{
     sv();rAll();
   }
 };
+$('bEditSleep').onclick=()=>{
+  if(!adm) return;
+  $('esStart').value = s.todaySleepStart || s.pendingSleepStart || '';
+  $('esEnd').value = s.todaySleepEnd || '';
+  om('mEditSleep');
+};
+$('bCanEditSleep').onclick=()=>cm('mEditSleep');
+$('bSavEditSleep').onclick=()=>{
+  if(!adm) return;
+  const st = $('esStart').value;
+  const en = $('esEnd').value;
+  s.todaySleepStart = st;
+  s.todaySleepEnd = en;
+  s.pendingSleepStart = (st && !en) ? st : '';
+  const t = today();
+  if(s.history[t]){
+    const slMins = calcSleepMinutes(st, en);
+    const lim = effectiveLimit(t, !!s.history[t].photo);
+    const slOk = slMins !== null && slMins >= MIN_SLEEP_MINS;
+    s.history[t] = Object.assign({}, s.history[t], {
+      sleepStart: st,
+      sleepEnd: en,
+      sleepMins: slMins,
+      ok: (s.history[t].count <= lim) && slOk
+    });
+    syncStampsFromHistory();
+  }
+  sv();cm('mEditSleep');rAll();
+};
 $('bResetSleep').onclick=()=>{
   if(!adm) return;
   if(confirm('¿Borrar las horas de sueño de hoy para volver a marcarlas?')){
@@ -698,6 +756,8 @@ function rCal(){
       if(r&&r.photo){$('dtImg').src=r.photo;$('dtImg').style.display='block'}else{$('dtImg').style.display='none'}
       $('dtEd').style.display=adm?'block':'none';
       $('dtCnt').value=r?r.count:0;
+      $('dtSlStart').value=(r&&r.sleepStart)?r.sleepStart:'';
+      $('dtSlEnd').value=(r&&r.sleepEnd)?r.sleepEnd:'';
       om('mDet');
     };
     $('calG').appendChild(c);
@@ -789,9 +849,24 @@ $('bSavD').onclick=()=>{
   if(!adm||!selD)return;
   const c=Math.max(0,parseInt($('dtCnt').value||'0',10)),old=s.history[selD]||{};
   const ph=old.photo||null,lim=effectiveLimit(selD,!!ph);
-  const slOk = old.sleepMins==null ? true : old.sleepMins>=MIN_SLEEP_MINS;
-  s.history[selD]=Object.assign({},old,{count:c,limit:lim,ok:(c<=lim)&&slOk,photo:ph});
-  if(selD===today())s.todayCount=c;
+  const st=$('dtSlStart').value, en=$('dtSlEnd').value;
+  const slMins = calcSleepMinutes(st, en);
+  const slOk = slMins!==null && slMins>=MIN_SLEEP_MINS;
+  s.history[selD]=Object.assign({},old,{
+    count:c,
+    limit:lim,
+    sleepStart:st,
+    sleepEnd:en,
+    sleepMins:slMins,
+    ok:(c<=lim)&&slOk,
+    photo:ph
+  });
+  if(selD===today()){
+    s.todayCount=c;
+    s.todaySleepStart=st;
+    s.todaySleepEnd=en;
+    s.pendingSleepStart=(st && !en)?st:'';
+  }
   syncStampsFromHistory();
   sv();cm('mDet');rCal();rAll();
 };
