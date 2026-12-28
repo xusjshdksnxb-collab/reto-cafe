@@ -455,13 +455,6 @@ async function syncFromCloud(){
     if(isSaving || lastLocalEdit >= reqTime) return;
     setDot('ok');
     if(data&&typeof data==='object'){
-      const t = today();
-      if(s.lastDate === t && data.lastDate === t){
-        if((s.todayCount > 0 && !data.todayCount) || (s.pendingSleepStart && !data.pendingSleepStart) || (s.todaySleepStart && !data.todaySleepStart) || (s.todaySleepEnd && !data.todaySleepEnd)){
-          sv();
-          return;
-        }
-      }
       s=Object.assign({},DEF,data);
       if(!s.history)s.history={};
       syncStampsFromHistory();
